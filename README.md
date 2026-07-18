@@ -1,44 +1,62 @@
 # Newspaper Bot TG
 
-A Telegram bot that aggregates news and notices from multiple Bangladeshi sources and delivers them to configured Telegram channels.
+Telegram bot that scrapes Bangladeshi news and university notices and posts Instant-View / Telegraph links to configured channels.
 
-## Features
+<!-- screenshot: docs/screenshots/hero.png -->
 
-### News Sources
+## Overview
+
+Scheduled scrapers pull headlines from Prothom Alo, BBC Bangla, Kaler Kantho, Ridmik, and National University notices, then publish readable posts to Telegram. Proxies help reach blocked sources; a Cloudflare Worker can trigger GitHub Actions every 30 minutes as a reliable cron.
+
+## Links
+
+- **Repo:** https://github.com/MS-Jahan/newspaper-bot-tg
+- **Live demo:** self-hosted Telegram bot (no public web UI) — run locally or via Actions + Cloudflare Worker
+- **Related:** [Cloudflare Worker README](cloudflare-worker/README.md), [Telegraph API guide](TELEGRAPH_API_GUIDE.md)
+
+## Key Features
+
+### News sources
 - National University Bangladesh (nu.ac.bd) notices
-- Prothom Alo (prothomalo.com)
-  - General news
-  - Science & Technology news
-- BBC Bangla (bbc.com/bengali)
-- Kaler Kantho (kalerkantho.com) Science & Technology news
-- Ridmik News technology section
+- Prothom Alo — general + Science & Technology
+- BBC Bangla
+- Kaler Kantho — Science & Technology
+- Ridmik News — technology
 
-### Core Features
-- Multi-source proxy support for accessing blocked sites
-  - HTTP, SOCKS4, and SOCKS5 proxies
-  - Integration with proxybd and proxyscrape.com
-- Telegraph integration for better reading experience
-- Automatic post categorization and tagging
-- Health check monitoring integration
-- Configurable posting delays and rate limiting
-- Error reporting via dedicated Telegram channel
-- **Cloudflare Worker Scheduler**: Automated workflow triggering every 30 minutes
+### Core
+- Multi-source proxies (HTTP / SOCKS4 / SOCKS5; proxybd & proxyscrape)
+- Telegraph Instant-View style reading
+- Post categorization / tagging, rate limiting, health-check pings
+- Error reporting channel
+- Cloudflare Worker scheduler (≈ every 30 minutes)
 
-## Setup
+## Tech Stack
 
-1. Clone the repository:
-```bash
-git clone https://gitlab.com/MS-Jahan/newspaper-bot-sjs.git
-cd newspaper-bot-sjs
-```
+**Language:** Python · **Bot:** Telegram (telepot) · **Scraping:** BeautifulSoup / lxml, curl_cffi, requests · **Hosting:** Docker, GitHub Actions, Cloudflare Workers · **Web (optional helpers):** Flask
 
-2. Install dependencies:
+## Dependencies
+
+Install from `requirements.txt` (highlights):
+
+- `telepot`, `beautifulsoup4` / `bs4`, `lxml`, `curl_cffi`
+- `requests` / `requests-toolbelt`, `aiohttp`, `PySocks`
+- `Flask`, `python-dotenv`, `tenacity`, `mega.py`
+
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Configure environment variables:
+## How to Run Locally
+
+```bash
+git clone https://github.com/MS-Jahan/newspaper-bot-tg.git
+cd newspaper-bot-tg
+pip install -r requirements.txt
 ```
+
+Configure environment variables:
+
+```env
 BOT_TOKEN=your_telegram_bot_token
 CHAT_ID=main_channel_id
 SCIENCE_CHAT_ID=science_channel_id
@@ -47,50 +65,25 @@ ERROR_MESSAGE_CHAT_ID=error_channel_id
 HC_PING_ID=healthcheck_ping_id
 ```
 
-## Automated Scheduling with Cloudflare Worker
+Run the scrapers / `main.py` as needed for your deployment, or use Docker / GitHub Actions.
 
-This project includes a Cloudflare Worker that automatically triggers the GitHub Actions workflow every 30 minutes. This provides a reliable, cost-effective alternative to GitHub's built-in cron schedules.
+### Automated scheduling (Cloudflare Worker)
 
-### Quick Setup
-
-1. Navigate to the worker directory:
 ```bash
 cd cloudflare-worker
+./deploy.sh   # Linux/Mac — or deploy.bat on Windows
 ```
 
-2. Run the deployment script:
-```bash
-# On Linux/Mac:
-./deploy.sh
-
-# On Windows:
-deploy.bat
-```
-
-3. Follow the prompts to set up your GitHub token and other required secrets.
-
-### Manual Setup
-
-For detailed setup instructions, see the [Cloudflare Worker README](cloudflare-worker/README.md).
+See [cloudflare-worker/README.md](cloudflare-worker/README.md) for secrets and manual setup.
 
 ## Project Structure
-- `nunotice.py` - National University notice monitor
-- `grab_news.py` - Prothom Alo news aggregator
-- `grab_science_news.py` - Prothom Alo science news
-- `grab_bbc_news.py` - BBC Bangla news aggregator
-- `grab_kalerkontho_science_news.py` - Kaler Kantho science news
-- `grab_ridmik_science_news.py` - Ridmik science news
-- `helpers.py` - Proxy handling and utility functions
-- `cloudflare-worker/` - Automated scheduler implementation
 
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+- `nunotice.py` — NU notices
+- `grab_news.py` / `grab_science_news.py` — Prothom Alo
+- `grab_bbc_news.py`, `grab_kalerkontho_science_news.py`, `grab_ridmik_science_news.py`
+- `helpers.py` — proxies & utilities
+- `cloudflare-worker/` — scheduler
 
 ## License
 
-This project is open source and available under the [MIT License](LICENSE).
-
-## Project Status
-
-Active development - Features and improvements are being added occasionally.
+[MIT](LICENSE)
