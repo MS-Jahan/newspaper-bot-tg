@@ -2,7 +2,7 @@
 
 Telegram bot that scrapes Bangladeshi news and university notices and posts Instant-View / Telegraph links to configured channels.
 
-<!-- screenshot: docs/screenshots/hero.png -->
+![Project overview](docs/screenshots/hero.png)
 
 ## Overview
 
