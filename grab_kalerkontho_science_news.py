@@ -1,3 +1,4 @@
+import html
 import os
 import json
 import traceback
@@ -37,14 +38,26 @@ def append_urls(file_path, urls):
     append_urls_to_file(file_path, urls)
 
 
-def clean_article_text(article_text):
-    """Cleans and formats the article text."""
-    return (
-        article_text.replace("\u0026amp;", "&")
-        .replace("nbsp;", " ")
-        .replace("\u0026lt;/p\u0026gt;", "</p>")
-        .replace("\u0026lt;p\u0026gt;", "<p>")
-    )
+def extract_article(page):
+    """Returns (headline, author, image, body_html) from the page's NewsArticle JSON-LD block."""
+    for script in page.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except json.JSONDecodeError:
+            continue
+        for item in data if isinstance(data, list) else [data]:
+            if not isinstance(item, dict) or item.get("@type") != "NewsArticle":
+                continue
+            authors = item.get("author") or []
+            authors = authors if isinstance(authors, list) else [authors]
+            images = item.get("image") or []
+            image = images[0] if isinstance(images, list) and images else images or ""
+            lines = [x.strip() for x in item.get("articleBody", "").splitlines()]
+            body = "".join(f"<p>{html.escape(x)}</p>" for x in lines if x)
+            if item.get("headline") and body:
+                author = ", ".join(a["name"] for a in authors if a.get("name"))
+                return item["headline"].strip(), author or "-", image, body
+    raise ValueError("No usable NewsArticle block found")
 
 
 # Main Function
@@ -57,7 +70,7 @@ def check_tech_news():
 
     prev_urls = load_saved_urls(saved_urls_file_path)
     new_urls = []
-    new_titles = []
+    posted_urls = []
 
     if prev_urls:
         try:
@@ -68,15 +81,8 @@ def check_tech_news():
                 href = element.get("href", "")
                 if len(href) > 24 and "/online/info-tech/" in href:
                     full_url = f"{BASE_URL}{href}"
-                    if full_url not in prev_urls:
-                        try:
-                            title_text = element.find("h4").text
-                            new_urls.append(full_url)
-                            new_titles.append(title_text)
-                        except AttributeError:
-                            print(
-                                "[grab_kalerkontho_science_news.py] Invalid link format."
-                            )
+                    if full_url not in prev_urls and full_url not in new_urls:
+                        new_urls.append(full_url)
 
             # Trim saved URLs if necessary
             if len(prev_urls) > 300:
@@ -88,17 +94,7 @@ def check_tech_news():
                 if link not in prev_urls:
                     try:
                         webpage = get_html(link)
-                        image = webpage.find("meta", property="og:image").get("content")
-                        headline = webpage.find("title").text
-                        json_data = json.loads(
-                            webpage.find("script", {"id": "__NEXT_DATA__"}).text
-                        )
-                        author_name = json_data["props"]["pageProps"]["details"][
-                            "n_author"
-                        ]
-                        article = clean_article_text(
-                            json_data["props"]["pageProps"]["details"]["n_details"]
-                        )
+                        headline, author_name, image, article = extract_article(webpage)
 
                         iv_link = postToTelegraph(
                             headline, author_name, image, article, link
@@ -106,14 +102,15 @@ def check_tech_news():
 
                         text = f"<a href='{iv_link['url']}'>{headline} - কালের কণ্ঠ</a>"
                         bot.sendMessage(chat_id, text, parse_mode="html")
+                        posted_urls.append(link)
                     except Exception as e:
                         print(
                             f"[grab_kalerkontho_science_news.py] Error processing link {link}: {traceback.format_exc()}"
                         )
 
-            # Save new URLs
-            if new_urls:
-                append_urls(saved_urls_file_path, new_urls)
+            # Save posted URLs only, so blocked articles are retried next run
+            if posted_urls:
+                append_urls(saved_urls_file_path, posted_urls)
                 commit_file(saved_urls_file_path, "grab_kalerkontho: Added new KK URLs")
 
         except Exception as e:

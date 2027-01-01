@@ -16,7 +16,6 @@ from curl_cffi import requests
 # ---------------------------------------------------------------------------
 
 DEFAULT_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept-Language": "bn,en;q=0.9",
 }
 
@@ -31,7 +30,7 @@ def get_html(
     url: str,
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 30,
-    impersonate: str = "chrome110",
+    impersonate: str = "chrome",
 ) -> BeautifulSoup:
     """
     Fetch a URL and return parsed BeautifulSoup object.
@@ -51,7 +50,7 @@ def fetch_url(
     url: str,
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 30,
-    impersonate: str = "chrome110",
+    impersonate: str = "chrome",
     verify: bool = True,
 ) -> requests.Response:
     """

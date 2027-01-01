@@ -81,16 +81,11 @@ def check_and_notify():
         url = story.get("url")
         if not url:
             continue
-        alternative = story.get("alternative") or {}
         new_articles.append(
             {
                 "slug": url,
                 "author": story.get("author-name", "-"),
                 "headline": story.get("headline"),
-                "image": alternative.get("home", {})
-                .get("default", {})
-                .get("hero-image", {})
-                .get("hero-image-s3-key", "-"),
             }
         )
 

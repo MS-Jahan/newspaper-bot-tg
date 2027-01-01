@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Union, Any
 from dotenv import load_dotenv
 
 # API Base URL
-API_BASE_URL = "https://api.telegra.ph"
+API_BASE_URL = "https://api.graph.org"
 
 
 class TelegraphAPI:
